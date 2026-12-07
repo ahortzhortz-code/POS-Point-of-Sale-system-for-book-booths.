@@ -64,7 +64,7 @@
 
     <!-- Header -->
     <header class="flex flex-col md:flex-row justify-between items-center mb-6 glass-card p-4 md:px-8 border-t-4 border-t-[#FFB7B2]">
-        <div class="flex items-center group cursor-pointer" onclick="editBoothName()">
+        <div class="flex items-center group cursor-pointer" onclick="openBoothNameModal()">
             <i class="fas fa-crown text-3xl text-gold mr-4"></i>
             <div>
                 <h1 id="booth-name-display" class="text-2xl font-bold text-[#D81B60] royal-font flex items-center gap-2">
@@ -93,9 +93,19 @@
             
             <!-- Left Side: Barcode & Quick Pick -->
             <div class="lg:col-span-2 space-y-4">
-                <div class="glass-card p-4 flex gap-4 items-center">
-                    <div class="bg-pink-100 p-3 rounded-xl text-pink-500"><i class="fas fa-barcode text-xl"></i></div>
-                    <input type="text" id="barcode-input" placeholder="สแกนบาร์โค้ดสินค้าที่นี่ (กด Enter)..." class="w-full bg-transparent border-b-2 border-pink-200 p-2 text-lg focus:outline-none focus:border-pink-500 transition" onkeypress="handleBarcode(event)">
+                <div class="glass-card p-4">
+                    <div class="flex gap-3 items-center">
+                        <div class="bg-pink-100 p-3 rounded-xl text-pink-500"><i class="fas fa-barcode text-xl"></i></div>
+                        <input type="text" id="barcode-input" placeholder="สแกนบาร์โค้ดสินค้าที่นี่ (กด Enter)..." class="w-full bg-transparent border-b-2 border-pink-200 p-2 text-lg focus:outline-none focus:border-pink-500 transition" onkeydown="handleBarcode(event)">
+                        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs bg-pink-50 text-pink-500 border border-pink-200 px-3 py-1.5 rounded-full whitespace-nowrap" title="รองรับการสแกนแม้ลืมเปลี่ยนภาษาคีย์บอร์ด">
+                            <i class="fas fa-language"></i> ไทย→ENG อัตโนมัติ
+                        </span>
+                    </div>
+                    <!-- แถบแจ้งเตือนเมื่อระบบช่วยแปลงภาษาอัตโนมัติ -->
+                    <div id="barcode-convert-notice" class="hidden mt-2 text-xs text-blue-600 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                        <i class="fas fa-wand-magic-sparkles text-blue-400"></i>
+                        <span id="barcode-convert-text"></span>
+                    </div>
                 </div>
                 
                 <div class="glass-card p-6 min-h-[400px]">
@@ -143,12 +153,15 @@
             
             <!-- Add Product Form -->
             <div class="bg-blue-50/50 p-5 rounded-2xl mb-6 border border-blue-100">
-                <h3 class="text-sm font-bold text-blue-600 mb-3"><i class="fas fa-plus-circle mr-1"></i> เพิ่มสินค้ารายการใหม่</h3>
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <h3 class="text-sm font-bold text-blue-600"><i class="fas fa-plus-circle mr-1"></i> เพิ่มสินค้ารายการใหม่</h3>
+                    <span class="text-xs text-blue-400"><i class="fas fa-language mr-1"></i>ช่องรหัสสินค้ารองรับการสแกนแปลงไทย→ENG อัตโนมัติ</span>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
                     <input type="text" id="p-name" placeholder="ชื่อสินค้า..." class="p-2.5 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-300 md:col-span-2">
                     <input type="number" id="p-price" placeholder="ราคา (฿)" class="p-2.5 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-300">
                     <input type="number" id="p-stock" placeholder="จำนวนชิ้น" class="p-2.5 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-300">
-                    <input type="text" id="p-barcode" placeholder="รหัส (เว้นไว้เพื่อสุ่ม)" class="p-2.5 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    <input type="text" id="p-barcode" placeholder="รหัส/ยิงบาร์โค้ด (เว้นไว้สุ่ม)" class="p-2.5 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-300" onkeydown="handleInventoryBarcode(event)">
                 </div>
                 <button onclick="addProduct()" class="mt-3 btn-pauper px-6 py-2 rounded-xl text-sm font-bold w-full md:w-auto">บันทึกลงคลัง</button>
             </div>
@@ -190,8 +203,21 @@
             <h3 id="alert-title" class="text-xl font-bold royal-font text-gray-800 mb-2">แจ้งเตือน</h3>
             <p id="alert-message" class="text-gray-500 mb-6 text-sm">ข้อความ</p>
             <div class="flex gap-2 justify-center">
-                <button id="alert-cancel" class="hidden px-4 py-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 transition">ยกเลิก</button>
+                <button id="alert-cancel" onclick="closeModal()" class="hidden px-4 py-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 transition">ยกเลิก</button>
                 <button id="alert-ok" class="px-6 py-2 rounded-xl btn-princess w-full">เพคะ!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 👑 Edit Booth Name Modal -->
+    <div id="booth-modal" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden flex justify-center items-center z-50 transition-opacity">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl min-w-[300px] max-w-sm border-2 border-pink-100 text-center">
+            <div class="text-gold text-3xl mb-2"><i class="fas fa-crown"></i></div>
+            <h3 class="text-xl font-bold royal-font text-gray-800 mb-2">ตั้งชื่ออาณาจักร / บูธ</h3>
+            <input type="text" id="booth-name-input" placeholder="ชื่อร้านของคุณ..." class="w-full p-2.5 rounded-xl border-2 border-pink-200 focus:outline-none focus:border-pink-400 mb-4 text-center">
+            <div class="flex gap-2">
+                <button onclick="closeBoothNameModal()" class="flex-1 py-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200 transition">ยกเลิก</button>
+                <button onclick="saveBoothName()" class="flex-1 py-2 rounded-xl btn-princess font-bold">บันทึก</button>
             </div>
         </div>
     </div>
@@ -280,46 +306,109 @@
         // Simple Audio Context for notification sounds without external files
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         function playSound(type) {
-            if(audioCtx.state === 'suspended') audioCtx.resume();
-            const oscillator = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
-            oscillator.connect(gainNode);
-            gainNode.connect(audioCtx.destination);
-            
-            if (type === 'success') {
-                oscillator.type = 'sine';
-                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
-                oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1); // C6
-                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.5);
-            } else if (type === 'error') {
-                oscillator.type = 'triangle';
-                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
-                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.3);
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                if (type === 'success') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1); // C6
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.5);
+                } else if (type === 'error') {
+                    oscillator.type = 'triangle';
+                    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch (err) {
+                console.warn('Audio playback skipped:', err);
             }
         }
     </script>
 
     <!-- MAIN LOGIC -->
     <script>
+        // =========================================================================
+        // 🔤 ระบบแปลงตัวอักษรภาษาไทย (แป้นพิมพ์เกษมณี) -> ตัวเลขและภาษาอังกฤษ
+        // สำหรับแก้ปัญหาลืมสลับภาษาคีย์บอร์ดเวลายิงเครื่องอ่านบาร์โค้ด
+        // =========================================================================
+        const THAI_TO_ENG_MAP = {
+            // แถวตัวเลข (ปกติ)
+            'ๅ': '1', '/': '2', '-': '3', 'ภ': '4', 'ถ': '5', 'ุ': '6', 'ึ': '7', 'ค': '8', 'ต': '9', 'จ': '0', 'ข': '-', 'ช': '=',
+            // แถวตัวเลข (กด Shift)
+            '+': '!', '๑': '@', '๒': '#', '๓': '$', '๔': '%', 'ู': '^', '฿': '&', '๕': '*', '๖': '(', '๗': ')', '๘': '_', '๙': '+',
+            // แถวบน (ปกติ)
+            'ๆ': 'q', 'ไ': 'w', 'ำ': 'e', 'พ': 'r', 'ะ': 't', 'ั': 'y', 'ี': 'u', 'ร': 'i', 'น': 'o', 'ย': 'p', 'บ': '[', 'ล': ']',
+            // แถวบน (กด Shift)
+            '๐': 'Q', '"': 'W', 'ฎ': 'E', 'ฑ': 'R', 'ธ': 'T', 'ํ': 'Y', '๊': 'U', 'ณ': 'I', 'ฯ': 'O', 'ญ': 'P', 'ฐ': '{', ',': '}',
+            // แถวกลาง (ปกติ)
+            'ฟ': 'a', 'ห': 's', 'ก': 'd', 'ด': 'f', 'เ': 'g', '้': 'h', '่': 'j', 'า': 'k', 'ส': 'l', 'ว': ';', 'ง': "'",
+            // แถวกลาง (กด Shift)
+            'ฤ': 'A', 'ฆ': 'S', 'ฏ': 'D', 'โ': 'F', 'ฌ': 'G', '็': 'H', '๋': 'J', 'ษ': 'K', 'ศ': 'L', 'ซ': ':', '.': '"',
+            // แถวล่าง (ปกติ)
+            'ผ': 'z', 'ป': 'x', 'แ': 'c', 'อ': 'v', 'ิ': 'b', 'ื': 'n', 'ท': 'm', 'ม': ',', 'ใ': '.', 'ฝ': '/',
+            // แถวล่าง (กด Shift)
+            '(': 'Z', ')': 'X', 'ฉ': 'C', 'ฮ': 'V', 'ฺ': 'B', '์': 'N', '?': 'M', 'ฒ': '<', 'ฬ': '>', 'ฦ': '?'
+        };
+
+        let convertNoticeTimer = null;
+
+        /**
+         * แปลงรหัสบาร์โค้ดที่ติดภาษาไทยให้กลับมาเป็นตัวเลข/ภาษาอังกฤษ
+         * จะแปลงเฉพาะเมื่อตรวจพบตัวอักษรไทยในข้อความเท่านั้น เพื่อไม่ให้กระทบเครื่องหมาย - หรือ / ในรหัสภาษาอังกฤษปกติ
+         */
+        function convertThaiBarcode(rawText) {
+            const trimmed = (rawText || '').trim();
+            const hasThaiChar = /[\u0E00-\u0E7F]/.test(trimmed);
+
+            if (!hasThaiChar) {
+                return { text: trimmed, converted: false };
+            }
+
+            const convertedText = Array.from(trimmed)
+                .map(char => (THAI_TO_ENG_MAP[char] !== undefined ? THAI_TO_ENG_MAP[char] : char))
+                .join('');
+
+            return { text: convertedText, converted: true };
+        }
+
+        /** แสดงแถบแจ้งเตือนสั้นๆ เมื่อระบบแปลงภาษาให้อัตโนมัติในหน้าคิดเงิน */
+        function showBarcodeConvertNotice(originalText, convertedText) {
+            const noticeEl = document.getElementById('barcode-convert-notice');
+            const textEl = document.getElementById('barcode-convert-text');
+            if (!noticeEl || !textEl) return;
+
+            textEl.textContent = `แปลงภาษาคีย์บอร์ดอัตโนมัติ: "${originalText}" → "${convertedText}"`;
+            noticeEl.classList.remove('hidden');
+
+            if (convertNoticeTimer) clearTimeout(convertNoticeTimer);
+            convertNoticeTimer = setTimeout(() => {
+                noticeEl.classList.add('hidden');
+            }, 3500);
+        }
+
         // Data Store
         let products = JSON.parse(localStorage.getItem('pos_products') || '[]');
         let cart = [];
         let salesHistory = JSON.parse(localStorage.getItem('pos_sales_history') || '[]');
         let currentTotal = 0;
-        let currentPaymentMethod = 'cash'; // เพิ่มตัวแปรเก็บสถานะวิธีชำระเงิน
-        let promptpayId = localStorage.getItem('pos_promptpay_id') || ''; // เก็บข้อมูลพร้อมเพย์
+        let currentPaymentMethod = 'cash';
+        let promptpayId = localStorage.getItem('pos_promptpay_id') || '';
 
         // Initialize App
         window.onload = () => {
             let savedName = localStorage.getItem('pos_booth_name');
-            if(savedName) document.getElementById('booth-name-display').innerText = savedName;
+            if (savedName) updateBoothNameDisplay(savedName);
             
             renderInventory();
             renderQuickPick();
@@ -332,21 +421,38 @@
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.getElementById('tab-' + tab).classList.add('active');
             
-            // Tab styling
             ['checkout', 'inventory', 'reports'].forEach(t => {
                 let btn = document.getElementById('btn-tab-' + t);
-                btn.className = `px-6 py-2 rounded-full text-sm font-medium transition ${t === tab ? (t==='checkout'?'bg-white text-[#D81B60] shadow-sm':'bg-white text-blue-500 shadow-sm') : 'text-gray-500 hover:text-pink-400'}`;
+                btn.className = `px-6 py-2 rounded-full text-sm font-medium transition ${t === tab ? (t === 'checkout' ? 'bg-white text-[#D81B60] shadow-sm' : 'bg-white text-blue-500 shadow-sm') : 'text-gray-500 hover:text-pink-400'}`;
             });
 
-            if(tab === 'checkout') setTimeout(() => document.getElementById('barcode-input').focus(), 100);
+            if (tab === 'checkout') setTimeout(() => document.getElementById('barcode-input').focus(), 100);
         }
 
-        function editBoothName() {
-            let newName = prompt("ตั้งชื่ออาณาจักร/บูธ ของคุณ:", document.getElementById('booth-name-display').innerText);
-            if (newName && newName.trim() !== '') {
-                document.getElementById('booth-name-display').innerText = newName;
+        function updateBoothNameDisplay(name) {
+            const el = document.getElementById('booth-name-display');
+            el.innerHTML = `${name} <i class="fas fa-pencil-alt text-xs text-pink-300 opacity-0 group-hover:opacity-100 transition"></i>`;
+        }
+
+        function openBoothNameModal() {
+            const currentName = localStorage.getItem('pos_booth_name') || 'Princess Boutique';
+            const input = document.getElementById('booth-name-input');
+            input.value = currentName;
+            document.getElementById('booth-modal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeBoothNameModal() {
+            document.getElementById('booth-modal').classList.add('hidden');
+        }
+
+        function saveBoothName() {
+            const newName = document.getElementById('booth-name-input').value.trim();
+            if (newName !== '') {
+                updateBoothNameDisplay(newName);
                 localStorage.setItem('pos_booth_name', newName);
             }
+            closeBoothNameModal();
         }
 
         function showModal(title, message, confirmCallback = null) {
@@ -357,7 +463,7 @@
             const btnOk = document.getElementById('alert-ok');
             const box = document.getElementById('alert-box');
             
-            if(confirmCallback) {
+            if (confirmCallback) {
                 btnCancel.classList.remove('hidden');
                 btnOk.onclick = () => {
                     confirmCallback();
@@ -378,13 +484,34 @@
             document.getElementById('barcode-input').focus();
         }
 
-        // --- CART LOGIC (THE FIX IS HERE) ---
+        // --- CART LOGIC ---
         function handleBarcode(event) {
             if (event.key === 'Enter') {
+                event.preventDefault();
                 const input = document.getElementById('barcode-input');
-                const barcode = input.value.trim();
-                if(barcode) addToCart(barcode);
+                const rawBarcode = input.value.trim();
+
+                if (rawBarcode) {
+                    const result = convertThaiBarcode(rawBarcode);
+                    if (result.converted) {
+                        showBarcodeConvertNotice(rawBarcode, result.text);
+                    }
+                    addToCart(result.text);
+                }
                 input.value = '';
+            }
+        }
+
+        /** รองรับการยิงบาร์โค้ดในหน้าเพิ่มสินค้า (แปลงไทย->อังกฤษทันทีเมื่อเครื่องยิงส่ง Enter) */
+        function handleInventoryBarcode(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const input = document.getElementById('p-barcode');
+                const result = convertThaiBarcode(input.value);
+                input.value = result.text;
+                if (result.converted) {
+                    playSound('success');
+                }
             }
         }
 
@@ -393,11 +520,10 @@
             
             if (!product) {
                 playSound('error');
-                showModal('ไม่พบสินค้า', 'ไม่พบสินค้านี้ในคลังสมบัติเพคะ ตรวจสอบรหัสอีกครั้งนะ!');
+                showModal('ไม่พบสินค้า', `ไม่พบรหัสสินค้า "${barcode}" ในคลังสมบัติเพคะ ตรวจสอบรหัสอีกครั้งนะ!`);
                 return;
             }
 
-            // Check if item is already in cart to consolidate quantities
             const cartItem = cart.find(c => c.barcode === barcode);
             const currentQtyInCart = cartItem ? cartItem.qty : 0;
 
@@ -407,11 +533,10 @@
                 return;
             }
 
-            // Consolidate quantity instead of pushing new row
             if (cartItem) {
                 cartItem.qty += 1;
             } else {
-                cart.push({ ...product, qty: 1 }); // Push a copy
+                cart.push({ ...product, qty: 1 });
             }
             
             playSound('success');
@@ -420,7 +545,7 @@
 
         function changeQty(barcode, change) {
             const cartItem = cart.find(c => c.barcode === barcode);
-            if(!cartItem) return;
+            if (!cartItem) return;
 
             const product = products.find(p => p.barcode === barcode);
             let newQty = cartItem.qty + change;
@@ -442,7 +567,7 @@
             currentTotal = 0;
             let totalQty = 0;
 
-            if(cart.length === 0) {
+            if (cart.length === 0) {
                 list.innerHTML = '<div class="text-center text-gray-400 py-10 text-sm">ยังไม่มีสินค้าในตะกร้าเพคะ</div>';
                 document.getElementById('cart-count').innerText = '0 ชิ้น';
                 document.getElementById('total-amount').innerText = '0.00 ฿';
@@ -469,7 +594,7 @@
             }).join('');
             
             document.getElementById('cart-count').innerText = `${totalQty} ชิ้น`;
-            document.getElementById('total-amount').innerText = currentTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ฿';
+            document.getElementById('total-amount').innerText = currentTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ฿';
         }
 
         // --- CHECKOUT & CHANGE ---
@@ -499,13 +624,13 @@
                 showModal('ตะกร้าว่างเปล่า', 'ช่วยหยิบสินค้าใส่ตะกร้าก่อนคิดเงินด้วยนะเพคะ!');
                 return;
             }
-            document.getElementById('modal-total').innerText = currentTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('modal-total').innerText = currentTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById('receive-amount').value = '';
             document.getElementById('modal-change').innerText = '0.00';
             document.getElementById('modal-change').className = 'text-4xl text-gray-300 royal-font font-bold';
             
-            setPaymentMethod('cash'); // รีเซ็ตเป็นเงินสดเสมอเมื่อเปิดหน้าต่าง
-            renderPromptPayQR(); // สร้างและอัปเดตคิวอาร์โค้ด
+            setPaymentMethod('cash');
+            renderPromptPayQR();
             
             document.getElementById('checkout-modal').classList.remove('hidden');
             setTimeout(() => document.getElementById('receive-amount').focus(), 100);
@@ -533,10 +658,10 @@
             let changeEl = document.getElementById('modal-change');
             
             if (change >= 0) {
-                changeEl.innerText = change.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                changeEl.innerText = change.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 changeEl.className = 'text-4xl text-blue-500 royal-font font-bold';
             } else {
-                changeEl.innerText = 'ขาดอีก ' + Math.abs(change).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                changeEl.innerText = 'ขาดอีก ' + Math.abs(change).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 changeEl.className = 'text-2xl text-red-400 royal-font font-bold';
             }
         }
@@ -549,7 +674,7 @@
             const accountText = document.getElementById('qr-account-text');
             const amountText = document.getElementById('qr-amount-text');
 
-            amountText.innerText = currentTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ฿';
+            amountText.innerText = currentTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ฿';
 
             if (!promptpayId) {
                 setupDiv.classList.remove('hidden');
@@ -561,23 +686,21 @@
                 imgEl.classList.remove('hidden');
                 placeholderEl.classList.add('hidden');
                 
-                // จัดฟอร์แมตเบอร์โทรให้อ่านง่าย
                 let displayId = promptpayId;
-                if(promptpayId.length === 10) {
+                if (promptpayId.length === 10) {
                     displayId = promptpayId.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
-                } else if(promptpayId.length === 13) {
+                } else if (promptpayId.length === 13) {
                     displayId = promptpayId.replace(/(\d{1})(\d{4})(\d{5})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5');
                 }
                 accountText.innerText = 'พร้อมเพย์: ' + displayId;
 
-                // ใช้บริการ promptpay.io เพื่อสร้างรูปภาพ QR Code (แบบระบุยอดเงิน)
                 imgEl.src = `https://promptpay.io/${promptpayId}/${currentTotal}.png`;
             }
         }
 
         function savePromptPay() {
             const input = document.getElementById('promptpay-id').value.trim();
-            const digitsOnly = input.replace(/\D/g, ''); // ลบอักขระที่ไม่ใช่ตัวเลขออก
+            const digitsOnly = input.replace(/\D/g, '');
             
             if (digitsOnly.length === 10 || digitsOnly.length === 13) {
                 promptpayId = digitsOnly;
@@ -606,15 +729,13 @@
                 }
             }
 
-            // DEDUCT STOCK CORRECTLY
             cart.forEach(cartItem => {
                 let pIndex = products.findIndex(x => x.barcode === cartItem.barcode);
                 if (pIndex !== -1) {
-                    products[pIndex].stock -= cartItem.qty; // Subtract total qty consolidated in cart
+                    products[pIndex].stock -= cartItem.qty;
                 }
             });
 
-            // Save History (เพิ่ม method)
             salesHistory.push({ 
                 date: new Date().toLocaleString('th-TH'),
                 items: [...cart], 
@@ -622,13 +743,11 @@
                 method: currentPaymentMethod 
             });
 
-            // Sync to LocalStorage
             localStorage.setItem('pos_sales_history', JSON.stringify(salesHistory));
             localStorage.setItem('pos_products', JSON.stringify(products));
 
             playSound('success');
             
-            // Reset
             cart = [];
             updateCartUI();
             renderInventory();
@@ -641,27 +760,27 @@
 
         // --- INVENTORY & RENDER ---
         function addProduct() {
-            const name = document.getElementById('p-name').value;
+            const name = document.getElementById('p-name').value.trim();
             const price = parseFloat(document.getElementById('p-price').value);
             const stock = parseInt(document.getElementById('p-stock').value);
-            let barcode = document.getElementById('p-barcode').value.trim();
+            // แปลงรหัสสินค้าจากไทย -> อังกฤษอัตโนมัติ (กรณีผู้ใช้ยิงบาร์โค้ดแล้วกดปุ่มบันทึกเลย)
+            let barcode = convertThaiBarcode(document.getElementById('p-barcode').value).text;
 
-            if(!name || isNaN(price) || isNaN(stock)) {
+            if (!name || isNaN(price) || isNaN(stock)) {
                 showModal('ข้อมูลไม่ครบ', 'โปรดใส่ชื่อ ราคา และจำนวนให้ครบถ้วนนะเพคะ');
                 return;
             }
 
-            if(!barcode) barcode = 'B' + Math.floor(Math.random() * 10000);
+            if (!barcode) barcode = 'B' + Math.floor(Math.random() * 10000);
 
-            if(products.find(p => p.barcode === barcode)) {
+            if (products.find(p => p.barcode === barcode)) {
                 showModal('รหัสซ้ำ', 'รหัสสินค้านี้มีอยู่แล้วในคลังเพคะ โปรดใช้รหัสอื่น');
                 return;
             }
 
-            products.push({name, price, stock, barcode});
+            products.push({ name, price, stock, barcode });
             localStorage.setItem('pos_products', JSON.stringify(products));
             
-            // Clear inputs
             document.getElementById('p-name').value = '';
             document.getElementById('p-price').value = '';
             document.getElementById('p-stock').value = '';
@@ -669,7 +788,7 @@
 
             renderInventory();
             renderQuickPick();
-            showModal('เพิ่มลงคลังสำเร็จ', `นำ "${name}" เก็บเข้าคลังสมบัติแล้วเพคะ!`);
+            showModal('เพิ่มลงคลังสำเร็จ', `นำ "${name}" (รหัส: ${barcode}) เก็บเข้าคลังสมบัติแล้วเพคะ!`);
         }
 
         function deleteProduct(barcode) {
@@ -683,7 +802,7 @@
 
         function renderInventory() {
             const list = document.getElementById('inventory-list');
-            if(products.length === 0) {
+            if (products.length === 0) {
                 list.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">คลังสมบัติว่างเปล่า...</td></tr>`;
                 return;
             }
@@ -704,7 +823,7 @@
 
         function renderQuickPick() {
             const grid = document.getElementById('quick-pick-grid');
-            if(products.length === 0) {
+            if (products.length === 0) {
                 grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-400 text-sm">ยังไม่มีสินค้าในระบบ ไปที่แท็บ "สินค้า" เพื่อเพิ่มก่อนนะเพคะ</div>';
                 return;
             }
@@ -722,7 +841,7 @@
 
         function renderReports() {
             const reportEl = document.getElementById('report-details');
-            if(salesHistory.length === 0) {
+            if (salesHistory.length === 0) {
                 reportEl.innerHTML = '<div class="text-center text-gray-400 py-10">ยังไม่มีรายได้เข้าพระคลังเลยเพคะ...</div>';
                 return;
             }
@@ -735,15 +854,14 @@
             salesHistory.forEach(tx => {
                 totalRevenue += tx.total;
                 if (tx.method === 'qr') totalQr += tx.total;
-                else totalCash += tx.total; // ให้ค่าเริ่มต้นเก่าๆ ที่ไม่มี method เป็นเงินสดไปเลย
+                else totalCash += tx.total;
 
                 tx.items.forEach(item => {
                     productSales[item.name] = (productSales[item.name] || 0) + item.qty;
                 });
             });
 
-            // Sort top sellers
-            let topSellers = Object.entries(productSales).sort((a,b) => b[1] - a[1]);
+            let topSellers = Object.entries(productSales).sort((a, b) => b[1] - a[1]);
 
             reportEl.innerHTML = `
                 <div class="bg-gradient-to-r from-yellow-50 to-yellow-100 p-6 rounded-2xl border border-yellow-200 text-center shadow-inner">
@@ -767,7 +885,7 @@
                     ${topSellers.map(([name, qty], index) => `
                         <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
                             <div class="flex items-center gap-3">
-                                <span class="w-6 h-6 rounded-full ${index===0?'bg-yellow-100 text-yellow-600':index===1?'bg-gray-100 text-gray-500':index===2?'bg-orange-100 text-orange-500':'bg-pink-50 text-pink-400'} flex items-center justify-center text-xs font-bold">${index+1}</span>
+                                <span class="w-6 h-6 rounded-full ${index === 0 ? 'bg-yellow-100 text-yellow-600' : index === 1 ? 'bg-gray-100 text-gray-500' : index === 2 ? 'bg-orange-100 text-orange-500' : 'bg-pink-50 text-pink-400'} flex items-center justify-center text-xs font-bold">${index + 1}</span>
                                 <span class="text-gray-700 text-sm">${name}</span>
                             </div>
                             <span class="text-sm font-bold text-blue-500 bg-blue-50 px-3 py-1 rounded-lg">ขายไป ${qty} ชิ้น</span>
