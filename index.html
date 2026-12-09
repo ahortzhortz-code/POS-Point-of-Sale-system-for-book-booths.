@@ -58,6 +58,36 @@
         ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.5); border-radius: 10px; }
         ::-webkit-scrollbar-thumb { background: #FFB7B2; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #E2858E; }
+
+        /* สไตล์สำหรับการสั่งพิมพ์ใบเสร็จ (รองรับทั้งเครื่องปริ้นท์ความร้อน 58mm/80mm และ A4) */
+        #print-receipt-sheet { display: none; }
+        @media print {
+            @page {
+                margin: 4mm;
+            }
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                min-height: auto !important;
+                color: #000000 !important;
+            }
+            body > *:not(#print-receipt-sheet) {
+                display: none !important;
+            }
+            #print-receipt-sheet {
+                display: block !important;
+                width: 100%;
+                max-width: 80mm;
+                margin: 0 auto;
+                padding: 4px;
+                background: #ffffff;
+                color: #000000;
+                font-family: 'Kanit', sans-serif;
+                font-size: 12px;
+                line-height: 1.45;
+            }
+        }
     </style>
 </head>
 <body class="p-4 md:p-6 lg:px-12 xl:px-24">
@@ -65,13 +95,18 @@
     <!-- Header -->
     <header class="flex flex-col md:flex-row justify-between items-center mb-6 glass-card p-4 md:px-8 border-t-4 border-t-[#FFB7B2]">
         <div class="flex items-center gap-4">
-            <i class="fas fa-crown text-3xl text-gold"></i>
+            <i class="fas fa-crown text-3xl text-gold cursor-pointer" onclick="openBoothNameModal()" title="คลิกเพื่อเปลี่ยนชื่อร้าน"></i>
             <div>
-                <h1 class="text-2xl font-bold text-[#D81B60] royal-font flex items-center gap-2">
-                    <span id="booth-name-display">Princess Boutique</span>
-                    <i class="fas fa-pencil-alt text-xs text-pink-300 opacity-0 group-hover:opacity-100 transition"></i>
-                </h1>
-                <p class="text-xs text-blue-400">ระบบคลังสมบัติและคิดเงิน</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 onclick="openBoothNameModal()" class="text-2xl font-bold text-[#D81B60] royal-font cursor-pointer hover:opacity-80 transition" title="คลิกเพื่อเปลี่ยนชื่อร้าน">
+                        <span id="booth-name-display">Princess Boutique</span>
+                    </h1>
+                    <button onclick="openBoothNameModal()" class="px-2.5 py-1 rounded-full text-xs font-medium bg-pink-50 text-pink-500 border border-pink-200 hover:bg-pink-100 transition flex items-center gap-1 shadow-sm" title="เปลี่ยนชื่อร้านและคำโปรย">
+                        <i class="fas fa-pencil-alt text-[10px]"></i>
+                        <span>เปลี่ยนชื่อร้าน</span>
+                    </button>
+                </div>
+                <p id="booth-subtitle-display" class="text-xs text-blue-400">ระบบคลังสมบัติและคิดเงิน</p>
             </div>
         </div>
         <div class="flex flex-wrap justify-center items-center gap-2 mt-4 md:mt-0">
@@ -350,6 +385,40 @@
         </div>
     </div>
 
+    <!-- 🧾 Receipt Preview & Print Modal -->
+    <div id="receipt-modal" class="fixed inset-0 bg-black/35 backdrop-blur-sm hidden flex justify-center items-center z-[65] p-4">
+        <div class="bg-white rounded-[28px] shadow-2xl w-full max-w-sm border-4 border-pink-100 overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="bg-gradient-to-r from-pink-50 to-purple-50 px-5 py-3.5 border-b border-pink-100 flex justify-between items-center">
+                <span class="font-bold text-pink-600 flex items-center gap-2 text-sm">
+                    <i class="fas fa-receipt text-gold"></i> ใบเสร็จรับเงิน
+                </span>
+                <button onclick="closeReceiptModal()" class="text-gray-400 hover:text-pink-500 text-lg transition" title="ปิดหน้าต่าง">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- พื้นที่พรีวิวใบเสร็จ -->
+            <div class="p-5 overflow-y-auto bg-gray-50/70 flex-1">
+                <div id="receipt-preview-content" class="bg-white p-5 rounded-2xl shadow-sm border border-dashed border-gray-300 text-gray-800 text-xs leading-relaxed">
+                    <!-- เนื้อหาใบเสร็จจะถูกสร้างด้วย JavaScript -->
+                </div>
+            </div>
+
+            <!-- ปุ่มสั่งพิมพ์และปิด -->
+            <div class="p-4 bg-white border-t border-gray-100 flex gap-2.5">
+                <button onclick="printReceipt()" class="flex-1 py-3 rounded-xl btn-pauper font-bold text-sm flex items-center justify-center gap-2">
+                    <i class="fas fa-print"></i> พิมพ์ใบเสร็จ
+                </button>
+                <button id="btn-receipt-done" onclick="closeReceiptModal()" class="flex-1 py-3 rounded-xl btn-princess font-bold text-sm">
+                    เสร็จสิ้น <span class="text-xs opacity-80">(Enter)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🖨️ พื้นที่สำหรับสั่งพิมพ์ใบเสร็จ (แสดงเฉพาะตอนสั่ง Print) -->
+    <div id="print-receipt-sheet"></div>
+
     <!-- AUDIO SOUNDS -->
     <script>
         // Simple Audio Context for notification sounds without external files
@@ -456,6 +525,7 @@
         let alertModalOpenedAt = 0; // ป้องกันการกด Enter จากสแกนเนอร์เผลอปิดป๊อบอัพทันที
         let customerDisplayWin = null; // อ้างอิงหน้าต่างจอลูกค้า (โหมด 2 หน้าจอ)
         let customerThankYouTimer = null;
+        let currentReceiptTx = null; // เก็บข้อมูลใบเสร็จล่าสุดที่กำลังเปิดดู/สั่งพิมพ์
 
         // Initialize App
         window.onload = () => {
@@ -518,12 +588,24 @@
 
         function saveBoothName() {
             const newName = document.getElementById('booth-name-input').value.trim();
-            if (newName !== '') {
-                document.getElementById('booth-name-display').innerText = newName;
-                localStorage.setItem('pos_booth_name', newName);
-                playSound('success');
-                syncCustomerDisplay();
+            const newSubtitle = document.getElementById('booth-subtitle-input').value.trim();
+
+            if (newName === '') {
+                playSound('error');
+                showModal('กรุณาระบุชื่อร้าน', 'ชื่อร้านไม่สามารถเว้นว่างไว้ได้นะเพคะ');
+                return;
             }
+
+            document.getElementById('booth-name-display').innerText = newName;
+            document.title = `ระบบคิดเงิน - ${newName}`;
+            localStorage.setItem('pos_booth_name', newName);
+
+            const finalSubtitle = newSubtitle || 'ระบบคลังสมบัติและคิดเงิน';
+            document.getElementById('booth-subtitle-display').innerText = finalSubtitle;
+            localStorage.setItem('pos_booth_subtitle', finalSubtitle);
+
+            playSound('success');
+            syncCustomerDisplay();
             closeBoothNameModal();
         }
 
@@ -903,10 +985,12 @@
             const alertModal = document.getElementById('alert-modal');
             const boothModal = document.getElementById('booth-modal');
             const checkoutModal = document.getElementById('checkout-modal');
+            const receiptModal = document.getElementById('receipt-modal');
 
             const isAlertOpen = alertModal && !alertModal.classList.contains('hidden');
             const isBoothOpen = boothModal && !boothModal.classList.contains('hidden');
             const isCheckoutOpen = checkoutModal && !checkoutModal.classList.contains('hidden');
+            const isReceiptOpen = receiptModal && !receiptModal.classList.contains('hidden');
 
             if (event.key === 'Enter') {
                 // 1. ป๊อบอัพแจ้งเตือน / ยืนยัน (ลำดับความสำคัญสูงสุด)
@@ -919,14 +1003,23 @@
                     return;
                 }
 
-                // 2. ป๊อบอัพแก้ไขชื่อบูธ
+                // 2. ป๊อบอัพใบเสร็จรับเงิน
+                if (isReceiptOpen) {
+                    event.preventDefault();
+                    if (Date.now() - alertModalOpenedAt > 150) {
+                        closeReceiptModal();
+                    }
+                    return;
+                }
+
+                // 3. ป๊อบอัพแก้ไขชื่อบูธ
                 if (isBoothOpen) {
                     event.preventDefault();
                     saveBoothName();
                     return;
                 }
 
-                // 3. ป๊อบอัพรับชำระเงิน
+                // 4. ป๊อบอัพรับชำระเงิน
                 if (isCheckoutOpen) {
                     event.preventDefault();
                     // ถ้ากำลังพิมพ์เบอร์พร้อมเพย์อยู่ ให้กด Enter เพื่อบันทึกพร้อมเพย์แทน
@@ -947,6 +1040,9 @@
                 if (isAlertOpen) {
                     event.preventDefault();
                     closeModal();
+                } else if (isReceiptOpen) {
+                    event.preventDefault();
+                    closeReceiptModal();
                 } else if (isBoothOpen) {
                     event.preventDefault();
                     closeBoothNameModal();
@@ -956,6 +1052,127 @@
                 }
             }
         });
+
+        // =========================================================================
+        // 🧾 ระบบสร้างและพิมพ์ใบเสร็จรับเงิน (Receipt Preview & Print)
+        // =========================================================================
+        function escapeHtmlText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function generateReceiptNumber() {
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const seq = String(salesHistory.length + 1).padStart(4, '0');
+            return `INV-${yy}${mm}${dd}-${seq}`;
+        }
+
+        /** สร้างโครงสร้าง HTML ของใบเสร็จรับเงิน (ใช้ร่วมกันทั้งหน้าพรีวิวและตอนพิมพ์) */
+        function buildReceiptHTML(tx) {
+            const boothName = escapeHtmlText(document.getElementById('booth-name-display')?.innerText.trim() || 'Princess Boutique');
+            const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const totalQty = (tx.items || []).reduce((sum, item) => sum + (item.qty || 0), 0);
+            const methodLabel = tx.method === 'qr' ? 'โอนเงิน (QR พร้อมเพย์)' : 'เงินสด';
+
+            const itemsRows = (tx.items || []).map(item => `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:5px;">
+                    <div style="flex:1; text-align:left;">
+                        <div style="font-weight:500;">${escapeHtmlText(item.name)}</div>
+                        <div style="font-size:11px; color:#666;">${fmt(item.price)} × ${item.qty}</div>
+                    </div>
+                    <div style="font-weight:600; white-space:nowrap;">${fmt(item.price * item.qty)}</div>
+                </div>
+            `).join('');
+
+            const cashRows = tx.method === 'cash' && tx.receive !== undefined ? `
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:#555; margin-top:3px;">
+                    <span>รับเงินสด</span>
+                    <span>${fmt(tx.receive)} ฿</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:#555; margin-top:2px;">
+                    <span>เงินทอน</span>
+                    <span>${fmt(tx.change || 0)} ฿</span>
+                </div>
+            ` : '';
+
+            return `
+                <div style="text-align:center; margin-bottom:10px;">
+                    <div style="font-size:17px; font-weight:700; letter-spacing:0.3px;">${boothName}</div>
+                    <div style="font-size:11px; color:#555;">ใบเสร็จรับเงินอย่างย่อ (Receipt)</div>
+                </div>
+                <div style="border-top:1px dashed #999; border-bottom:1px dashed #999; padding:6px 0; margin-bottom:8px; font-size:11px; color:#444;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>เลขที่บิล:</span>
+                        <span style="font-weight:600;">${escapeHtmlText(tx.receiptNo || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>วันที่/เวลา:</span>
+                        <span>${escapeHtmlText(tx.date || '')}</span>
+                    </div>
+                </div>
+                <div style="margin-bottom:8px;">
+                    ${itemsRows}
+                </div>
+                <div style="border-top:1px dashed #999; padding-top:8px;">
+                    <div style="display:flex; justify-content:space-between; font-size:11px; color:#555; margin-bottom:3px;">
+                        <span>จำนวนรวม</span>
+                        <span>${totalQty} ชิ้น</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:700; margin:4px 0;">
+                        <span>ยอดสุทธิ</span>
+                        <span>${fmt(tx.total)} ฿</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; color:#555; margin-top:4px;">
+                        <span>ชำระโดย</span>
+                        <span>${methodLabel}</span>
+                    </div>
+                    ${cashRows}
+                </div>
+                <div style="border-top:1px dashed #999; margin-top:10px; padding-top:8px; text-align:center; font-size:11px; color:#555;">
+                    <div>ขอบคุณที่อุดหนุนเพคะ ✨</div>
+                    <div style="font-size:10px; color:#888; margin-top:2px;">โปรดเก็บใบเสร็จไว้เป็นหลักฐาน</div>
+                </div>
+            `;
+        }
+
+        function openReceiptModal(tx) {
+            currentReceiptTx = tx;
+            const html = buildReceiptHTML(tx);
+            document.getElementById('receipt-preview-content').innerHTML = html;
+            document.getElementById('print-receipt-sheet').innerHTML = html;
+
+            alertModalOpenedAt = Date.now();
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('btn-receipt-done')?.focus();
+            }, 30);
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+            const checkoutTab = document.getElementById('tab-checkout');
+            if (checkoutTab && checkoutTab.classList.contains('active')) {
+                document.getElementById('barcode-input').focus();
+            }
+        }
+
+        function printReceipt() {
+            if (!currentReceiptTx) return;
+            document.getElementById('print-receipt-sheet').innerHTML = buildReceiptHTML(currentReceiptTx);
+            window.print();
+        }
+
+        /** เปิดดูและพิมพ์ใบเสร็จย้อนหลังจากหน้ายอดขาย */
+        function reprintReceipt(historyIndex) {
+            const tx = salesHistory[historyIndex];
+            if (!tx) return;
+            openReceiptModal(tx);
+        }
 
         // --- CART LOGIC ---
         function handleBarcode(event) {
@@ -1210,6 +1427,7 @@
 
         function confirmTransaction() {
             let finalChange = 0;
+            let finalReceive = currentTotal;
             if (currentPaymentMethod === 'cash') {
                 const receive = parseFloat(document.getElementById('receive-amount').value) || 0;
                 if (receive < currentTotal) {
@@ -1217,11 +1435,13 @@
                     showModal('เงินไม่พอ', 'รับเงินมาน้อยกว่าราคาสินค้านะเพคะ!');
                     return;
                 }
+                finalReceive = receive;
                 finalChange = receive - currentTotal;
             }
 
             const paidTotal = currentTotal;
             const paidMethod = currentPaymentMethod;
+            const receiptNo = generateReceiptNumber();
 
             // Deduct stock
             cart.forEach(cartItem => {
@@ -1231,13 +1451,17 @@
                 }
             });
 
-            // Save History
-            salesHistory.push({ 
+            // Save History (เก็บเลขที่ใบเสร็จ เงินที่รับ และเงินทอนไว้สำหรับพิมพ์ซ้ำ)
+            const newTx = {
+                receiptNo,
                 date: new Date().toLocaleString('th-TH'),
-                items: [...cart], 
+                items: cart.map(item => ({ ...item })),
                 total: paidTotal,
-                method: paidMethod 
-            });
+                method: paidMethod,
+                receive: finalReceive,
+                change: finalChange
+            };
+            salesHistory.push(newTx);
 
             // Sync to LocalStorage
             localStorage.setItem('pos_sales_history', JSON.stringify(salesHistory));
@@ -1260,7 +1484,8 @@
                 syncCustomerDisplay();
             }, 5000);
 
-            showModal('สำเร็จ!', 'บันทึกการขายเรียบร้อย ขอให้ขายดีเป็นเทน้ำเทท่านะเพคะ!');
+            // เปิดหน้าต่างใบเสร็จให้กดพิมพ์หรือกด Enter เพื่อขายรายการถัดไปได้ทันที
+            openReceiptModal(newTx);
         }
 
         // --- INVENTORY & RENDER ---
@@ -1403,6 +1628,32 @@
                             <span class="text-sm font-bold text-blue-500 bg-blue-50 px-3 py-1 rounded-lg">ขายไป ${qty} ชิ้น</span>
                         </div>
                     `).join('')}
+                </div>
+
+                <h3 class="font-bold text-gray-700 mt-8 mb-3"><i class="fas fa-receipt text-pink-400 mr-2"></i>ประวัติใบเสร็จย้อนหลัง (กดเพื่อพิมพ์ซ้ำ)</h3>
+                <div class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                    ${salesHistory.map((tx, idx) => ({ tx, idx })).reverse().map(({ tx, idx }) => {
+                        const qtyCount = (tx.items || []).reduce((s, i) => s + (i.qty || 0), 0);
+                        const badge = tx.method === 'qr'
+                            ? '<span class="text-[11px] bg-blue-50 text-blue-500 px-2 py-0.5 rounded-full">โอน QR</span>'
+                            : '<span class="text-[11px] bg-pink-50 text-pink-500 px-2 py-0.5 rounded-full">เงินสด</span>';
+                        return `
+                        <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm hover:border-pink-200 transition">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-gray-700 text-sm">${escapeHtmlText(tx.receiptNo || 'บิล #' + (idx + 1))}</span>
+                                    ${badge}
+                                </div>
+                                <p class="text-xs text-gray-400 mt-0.5">${escapeHtmlText(tx.date)} • ${qtyCount} ชิ้น</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gold royal-font text-lg">${Number(tx.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿</span>
+                                <button onclick="reprintReceipt(${idx})" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-medium transition flex items-center gap-1.5">
+                                    <i class="fas fa-print"></i> พิมพ์ใบเสร็จ
+                                </button>
+                            </div>
+                        </div>`;
+                    }).join('')}
                 </div>`;
         }
     </script>
